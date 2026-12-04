@@ -170,7 +170,7 @@ const projects: Project[] = [
     title: "IDI Cabang Surabaya",
     description: "With team build website organization of IDI Surabaya Branch",
     image: "/assets/projects/idisurabaya.png",
-    demoUrl: "https://idisurabaya.id/",
+    demoUrl: "https://idisurabaya.or.id/",
     codeUrl: "#",
     stack: ["TypeScript", "Next.js", "Tailwind CSS", "Laravel 13", "MySQL"],
   },

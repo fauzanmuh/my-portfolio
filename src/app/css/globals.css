@@ -128,6 +128,26 @@
   }
 }
 
+.project-card-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #b9681d #111827;
+}
+
+.project-card-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+
+.project-card-scroll::-webkit-scrollbar-track {
+  background: #111827;
+  border-radius: 999px;
+}
+
+.project-card-scroll::-webkit-scrollbar-thumb {
+  background: #b9681d;
+  border: 2px solid #111827;
+  border-radius: 999px;
+}
+
 @layer base {
   body {
     font-family: var(--font-rubik), sans-serif;

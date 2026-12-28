@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { ExternalLink, Github, X } from "lucide-react";
 import Folder, { type FolderItem } from "@/components/Folder";
 
@@ -177,20 +178,26 @@ const projects: Project[] = [
 ];
 
 export default function Projects() {
-  const [selectedProject, setSelectedProject] = useState(projects[0]);
-  const [isImageOpen, setIsImageOpen] = useState(false);
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const projectFolders = Array.from(
     { length: Math.ceil(projects.length / 3) },
     (_, index) => projects.slice(index * 3, index * 3 + 3),
   );
 
   useEffect(() => {
+    if (!selectedProject) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setIsImageOpen(false);
+      if (event.key === "Escape") setSelectedProject(null);
     };
     window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, []);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [selectedProject]);
 
   return (
     <section
@@ -244,91 +251,88 @@ export default function Projects() {
             );
           })}
         </div>
-
-        <article className="grid overflow-hidden rounded-[30px] border border-white/40 bg-[#111827] shadow-[0_20px_60px_rgba(154,90,28,0.18)] md:grid-cols-[1.1fr_0.9fr]">
-          <button
-            type="button"
-            aria-label={`View ${selectedProject.title} image in full screen`}
-            onClick={() => setIsImageOpen(true)}
-            className="group relative aspect-16/10 min-h-82 cursor-zoom-in overflow-hidden md:aspect-auto"
-          >
-            <Image
-              src={selectedProject.image}
-              alt={selectedProject.title}
-              fill
-              className="object-cover transition-transform duration-500 group-hover:scale-105"
-            />
-            <span className="absolute inset-0 grid place-items-center bg-[#0C1B2A]/0 text-sm font-semibold text-white opacity-0 transition-all duration-300 group-hover:bg-[#0C1B2A]/45 group-hover:opacity-100">
-              Click to expand image
-            </span>
-          </button>
-          <div className="flex flex-col justify-center p-6 text-white lg:p-8">
-            <div className="flex flex-wrap gap-2">
-              {selectedProject.stack.map((item) => (
-                <span
-                  key={item}
-                  className="rounded-full border border-[#FEB05D]/40 bg-[#1F2937]/85 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#FFE2B4]"
-                >
-                  {item}
-                </span>
-              ))}
-            </div>
-            <h3 className="mt-5 font-comic-neue text-3xl font-bold">
-              {selectedProject.title}
-            </h3>
-            <p className="mt-4 text-sm leading-7 text-[#E5E7EB]">
-              {selectedProject.description}
-            </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <Link
-                href={selectedProject.demoUrl}
-                className="inline-flex items-center gap-2 rounded-full bg-[#FEB05D] px-4 py-2 text-sm font-semibold text-[#1F2937] transition-transform hover:-translate-y-1"
-              >
-                <ExternalLink className="h-4 w-4" />
-                Live Demo
-              </Link>
-              <Link
-                href={selectedProject.codeUrl}
-                className="inline-flex items-center gap-2 rounded-full border border-white/30 px-4 py-2 text-sm font-semibold text-white transition-transform hover:-translate-y-1"
-              >
-                <Github className="h-4 w-4" />
-                View Code
-              </Link>
-            </div>
-          </div>
-        </article>
       </div>
 
-      {isImageOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`${selectedProject.title} preview`}
-          onClick={() => setIsImageOpen(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#07111C]/90 p-4 backdrop-blur-sm"
-        >
-          <div
-            onClick={(event) => event.stopPropagation()}
-            className="relative h-[min(80vh,760px)] w-full max-w-6xl overflow-hidden rounded-2xl border border-white/20 bg-[#0C1B2A] shadow-2xl"
+      <AnimatePresence>
+        {selectedProject && (
+          <motion.div
+            className="fixed inset-0 z-100 flex items-center justify-center bg-[#07111C]/75 p-4 backdrop-blur-sm"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={() => setSelectedProject(null)}
           >
-            <Image
-              src={selectedProject.image}
-              alt={selectedProject.title}
-              fill
-              sizes="(max-width: 1200px) 100vw, 1200px"
-              className="object-contain"
-            />
-            <button
-              type="button"
-              aria-label="Close image preview"
-              onClick={() => setIsImageOpen(false)}
-              className="absolute right-4 top-4 grid size-10 place-items-center rounded-full bg-black/60 text-white transition-transform hover:scale-105"
+            <motion.article
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="project-dialog-title"
+              initial={{ opacity: 0, scale: 0.94, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.94, y: 20 }}
+              transition={{ duration: 0.2 }}
+              onClick={(event) => event.stopPropagation()}
+              className="project-card-scroll relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-[30px] border border-white/20 bg-[#111827] text-white shadow-2xl"
             >
-              <X className="size-5" />
-            </button>
-          </div>
-        </div>
-      )}
+              <button
+                type="button"
+                aria-label="Close project details"
+                onClick={() => setSelectedProject(null)}
+                className="absolute right-4 top-4 z-10 grid size-10 place-items-center rounded-full bg-black/70 text-white transition-transform hover:scale-105"
+              >
+                <X className="size-5" />
+              </button>
+              <div className="relative aspect-video w-full bg-[#0C1B2A]">
+                <Image
+                  src={selectedProject.image}
+                  alt={selectedProject.title}
+                  fill
+                  sizes="(max-width: 672px) 100vw, 672px"
+                  className="object-cover object-top"
+                />
+              </div>
+              <div className="p-6 sm:p-8">
+                <div className="flex flex-wrap gap-2">
+                  {selectedProject.stack.map((item) => (
+                    <span
+                      key={item}
+                      className="rounded-full border border-[#FEB05D]/40 bg-[#1F2937]/85 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#FFE2B4]"
+                    >
+                      {item}
+                    </span>
+                  ))}
+                </div>
+                <h3
+                  id="project-dialog-title"
+                  className="mt-5 font-comic-neue text-3xl font-bold"
+                >
+                  {selectedProject.title}
+                </h3>
+                <p className="mt-4 text-sm leading-7 text-[#E5E7EB]">
+                  {selectedProject.description}
+                </p>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  {selectedProject.demoUrl !== "#" && (
+                    <Link
+                      href={selectedProject.demoUrl}
+                      className="inline-flex items-center gap-2 rounded-full bg-[#FEB05D] px-4 py-2 text-sm font-semibold text-[#1F2937] transition-transform hover:-translate-y-1"
+                    >
+                      <ExternalLink className="h-4 w-4" /> Live Demo
+                    </Link>
+                  )}
+                  {selectedProject.codeUrl !== "#" && (
+                    <Link
+                      href={selectedProject.codeUrl}
+                      className="inline-flex items-center gap-2 rounded-full border border-white/30 px-4 py-2 text-sm font-semibold text-white transition-transform hover:-translate-y-1"
+                    >
+                      <Github className="h-4 w-4" /> View Code
+                    </Link>
+                  )}
+                </div>
+              </div>
+            </motion.article>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 }

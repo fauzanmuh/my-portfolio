@@ -314,6 +314,7 @@ export default function Projects() {
                   {selectedProject.demoUrl !== "#" && (
                     <Link
                       href={selectedProject.demoUrl}
+                      target="__blank"
                       className="inline-flex items-center gap-2 rounded-full bg-[#FEB05D] px-4 py-2 text-sm font-semibold text-[#1F2937] transition-transform hover:-translate-y-1"
                     >
                       <ExternalLink className="h-4 w-4" /> Live Demo
@@ -322,6 +323,7 @@ export default function Projects() {
                   {selectedProject.codeUrl !== "#" && (
                     <Link
                       href={selectedProject.codeUrl}
+                      target="__blank"
                       className="inline-flex items-center gap-2 rounded-full border border-white/30 px-4 py-2 text-sm font-semibold text-white transition-transform hover:-translate-y-1"
                     >
                       <Github className="h-4 w-4" /> View Code

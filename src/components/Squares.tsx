@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useRef, useEffect } from "react";
 
 type CanvasStrokeStyle = string | CanvasGradient | CanvasPattern;
@@ -13,6 +15,7 @@ interface SquaresProps {
   borderColor?: CanvasStrokeStyle;
   squareSize?: number;
   hoverFillColor?: CanvasStrokeStyle;
+  gradientColor?: string;
 }
 
 const Squares: React.FC<SquaresProps> = ({
@@ -21,6 +24,7 @@ const Squares: React.FC<SquaresProps> = ({
   borderColor = "#999",
   squareSize = 40,
   hoverFillColor = "#222",
+  gradientColor = "#060010",
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const requestRef = useRef<number | null>(null);
@@ -41,7 +45,6 @@ const Squares: React.FC<SquaresProps> = ({
       numSquaresY.current = Math.ceil(canvas.height / squareSize) + 1;
     };
 
-    window.addEventListener("resize", resizeCanvas);
     resizeCanvas();
 
     const drawGrid = () => {
@@ -78,14 +81,16 @@ const Squares: React.FC<SquaresProps> = ({
         0,
         canvas.width / 2,
         canvas.height / 2,
-        Math.sqrt(canvas.width ** 2 + canvas.height ** 2) / 2
+        Math.sqrt(canvas.width ** 2 + canvas.height ** 2) / 2,
       );
       gradient.addColorStop(0, "rgba(0, 0, 0, 0)");
-      gradient.addColorStop(1, "#060010");
+      gradient.addColorStop(1, gradientColor);
 
       ctx.fillStyle = gradient;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
     };
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     const updateAnimation = () => {
       const effectiveSpeed = Math.max(speed, 0.1);
@@ -117,7 +122,9 @@ const Squares: React.FC<SquaresProps> = ({
       }
 
       drawGrid();
-      requestRef.current = requestAnimationFrame(updateAnimation);
+      requestRef.current = reducedMotion.matches
+        ? null
+        : requestAnimationFrame(updateAnimation);
     };
 
     const handleMouseMove = (event: MouseEvent) => {
@@ -129,10 +136,10 @@ const Squares: React.FC<SquaresProps> = ({
       const startY = Math.floor(gridOffset.current.y / squareSize) * squareSize;
 
       const hoveredSquareX = Math.floor(
-        (mouseX + gridOffset.current.x - startX) / squareSize
+        (mouseX + gridOffset.current.x - startX) / squareSize,
       );
       const hoveredSquareY = Math.floor(
-        (mouseY + gridOffset.current.y - startY) / squareSize
+        (mouseY + gridOffset.current.y - startY) / squareSize,
       );
 
       if (
@@ -150,15 +157,34 @@ const Squares: React.FC<SquaresProps> = ({
 
     canvas.addEventListener("mousemove", handleMouseMove);
     canvas.addEventListener("mouseleave", handleMouseLeave);
-    requestRef.current = requestAnimationFrame(updateAnimation);
+    const handleResize = () => {
+      resizeCanvas();
+      if (reducedMotion.matches) drawGrid();
+    };
+    window.addEventListener("resize", handleResize);
+    const handleMotionChange = () => {
+      if (requestRef.current !== null) cancelAnimationFrame(requestRef.current);
+      requestRef.current = null;
+      updateAnimation();
+    };
+    reducedMotion.addEventListener("change", handleMotionChange);
+    updateAnimation();
 
     return () => {
-      window.removeEventListener("resize", resizeCanvas);
+      reducedMotion.removeEventListener("change", handleMotionChange);
+      window.removeEventListener("resize", handleResize);
       if (requestRef.current) cancelAnimationFrame(requestRef.current);
       canvas.removeEventListener("mousemove", handleMouseMove);
       canvas.removeEventListener("mouseleave", handleMouseLeave);
     };
-  }, [direction, speed, borderColor, hoverFillColor, squareSize]);
+  }, [
+    direction,
+    speed,
+    borderColor,
+    hoverFillColor,
+    squareSize,
+    gradientColor,
+  ]);
 
   return (
     <canvas

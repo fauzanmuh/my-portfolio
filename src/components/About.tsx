@@ -19,17 +19,17 @@ export default function About() {
               <div className="relative overflow-hidden rounded-[22px] border border-white/10">
                 <Image
                   src="/assets/me.jpeg"
-                  alt="Dummy portrait for About Me section"
-                  className="h-[440px] w-full object-cover"
+                  alt="Portrait of Muhammad Fauzan"
+                  className="h-110 w-full object-cover"
                   width={1200}
                   height={440}
                 />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#111827] via-[#111827]/70 to-transparent p-6">
+                <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-[#111827] via-[#111827]/70 to-transparent p-6">
                   <p className="text-xs font-semibold uppercase tracking-[0.3em] text-[#FEB05D]">
-                    About Me
+                    Web Developer
                   </p>
                   <h3 className="mt-2 font-comic-neue text-3xl font-bold text-white">
-                    Building clean, playful, and bold web experiences.
+                    Muhammad Fauzan
                   </h3>
                 </div>
               </div>
@@ -40,34 +40,38 @@ export default function About() {
         <div className="space-y-6">
           <div className="space-y-3">
             <p className="text-sm font-semibold uppercase tracking-[0.28em] text-[#DE802B] dark:text-[#FEB05D]">
-              Who Am I
+              A little introduction
             </p>
             <h2 className="font-comic-neue text-4xl font-bold lg:text-5xl">
-              About Me
+              The person behind the code.
             </h2>
           </div>
 
-          <div className="space-y-4 text-justify leading-8 text-[#4B5563] dark:text-[#D1D5DB]">
+          <div className="space-y-4 leading-8 text-[#4B5563] dark:text-[#D1D5DB]">
             <p>
-              I am a Web Developer focused on building high-performance,
-              scalable, and maintainable web applications using Laravel, React,
-              and Next.js.
+              I&apos;m Fauzan, a web developer based in Malang. I enjoy turning
+              ideas into websites and applications that are useful, easy to use,
+              and enjoyable to explore.
             </p>
             <p>
-              I have experience building end-to-end applications, from backend
-              architecture design, REST API development, and database
-              optimization to implementing modern frontends that are fast,
-              responsive, and focused on user experience. For me, clean code,
-              efficiency, and scalability are not just best practices, they are
-              the standard.
+              I work across frontend and backend, mainly with Laravel and
+              Next.js. Whether I&apos;m building an interface or figuring out
+              how everything works behind the scenes, I like keeping things
+              clear, practical, and well-crafted.
             </p>
-            <p>
-              Beyond technical skills, I bring solid time management, clear
-              communication, and a structured approach to problem-solving. I am
-              comfortable working under pressure, adapt quickly to changing
-              requirements, and stay consistent in delivery without compromising
-              quality.
-            </p>
+          </div>
+
+          <div aria-label="About highlights" className="flex flex-wrap gap-2">
+            {["Based in Malang", "Frontend & Backend", "Laravel / Next.js"].map(
+              (highlight) => (
+                <span
+                  key={highlight}
+                  className="rounded-full border border-[#DE802B]/25 bg-white/60 px-4 py-2 text-xs font-semibold text-[#9A5A1C] dark:border-[#FEB05D]/20 dark:bg-white/5 dark:text-[#FFD08A]"
+                >
+                  {highlight}
+                </span>
+              ),
+            )}
           </div>
         </div>
       </div>

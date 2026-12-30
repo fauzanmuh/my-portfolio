@@ -11,7 +11,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 
 const navLinks = [
@@ -24,8 +25,147 @@ const navLinks = [
   { id: "contact", label: "Contact", href: "#contact" },
 ];
 
+function ThemeToggle({ mobile = false }: { mobile?: boolean }) {
+  const { setTheme, resolvedTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const transitionRef = useRef(false);
+
+  useEffect(() => setMounted(true), []);
+
+  function changeTheme(nextTheme: "light" | "dark" | "system") {
+    if (!mounted || transitionRef.current) return;
+
+    const targetTheme =
+      nextTheme === "system"
+        ? window.matchMedia("(prefers-color-scheme: dark)").matches
+          ? "dark"
+          : "light"
+        : nextTheme;
+    if (
+      targetTheme === resolvedTheme ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
+      setTheme(nextTheme);
+      return;
+    }
+
+    const rect = buttonRef.current?.getBoundingClientRect();
+    const x = rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+    const y = rect ? rect.top + rect.height / 2 : window.innerHeight / 2;
+    const radius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
+    );
+    const root = document.documentElement;
+    transitionRef.current = true;
+
+    const finish = () => {
+      transitionRef.current = false;
+      root.classList.remove("theme-changing", "theme-view-transition");
+      root.style.removeProperty("--theme-reveal-x");
+      root.style.removeProperty("--theme-reveal-y");
+      root.style.removeProperty("--theme-reveal-radius");
+    };
+
+    if (typeof document.startViewTransition === "function") {
+      root.style.setProperty("--theme-reveal-x", `${x}px`);
+      root.style.setProperty("--theme-reveal-y", `${y}px`);
+      root.style.setProperty("--theme-reveal-radius", `${radius}px`);
+      root.classList.add("theme-view-transition");
+      try {
+        const transition = document.startViewTransition(() => {
+          flushSync(() => setTheme(nextTheme));
+        });
+        void transition.finished.catch(() => {}).finally(finish);
+      } catch {
+        finish();
+        setTheme(nextTheme);
+      }
+      return;
+    }
+
+    // Browsers without View Transitions still get a circular wash and color morph.
+    root.classList.add("theme-changing");
+    const overlay = document.createElement("div");
+    overlay.className = "theme-reveal-fallback";
+    overlay.style.backgroundColor =
+      targetTheme === "dark" ? "#0C1B2A" : "#FFF8ED";
+    overlay.style.setProperty("--theme-reveal-x", `${x}px`);
+    overlay.style.setProperty("--theme-reveal-y", `${y}px`);
+    overlay.style.setProperty("--theme-reveal-radius", `${radius}px`);
+    document.body.appendChild(overlay);
+    setTheme(nextTheme);
+    const animation = overlay.animate(
+      [
+        { clipPath: `circle(0px at ${x}px ${y}px)`, opacity: 0.65 },
+        {
+          clipPath: `circle(${radius}px at ${x}px ${y}px)`,
+          opacity: 0.25,
+          offset: 0.7,
+        },
+        { clipPath: `circle(${radius}px at ${x}px ${y}px)`, opacity: 0 },
+      ],
+      { duration: 550, easing: "cubic-bezier(0.22, 1, 0.36, 1)" },
+    );
+    void animation.finished
+      .catch(() => {})
+      .finally(() => {
+        overlay.remove();
+        finish();
+      });
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          ref={buttonRef}
+          variant="outline"
+          size="icon"
+          disabled={!mounted}
+          className={
+            mobile
+              ? "relative rounded-full text-[#44444E] dark:text-white bg-amber-300 cursor-pointer"
+              : "relative text-[#44444E] hover:text-[#44444E] rounded-full bg-amber-300 dark:bg-amber-300 dark:hover:bg-amber-300 hover:bg-amber-300 cursor-pointer"
+          }
+        >
+          <Sun
+            aria-hidden="true"
+            className="theme-icon theme-icon-sun h-[1.2rem] w-[1.2rem]"
+          />
+          <Moon
+            aria-hidden="true"
+            className="theme-icon theme-icon-moon absolute h-[1.2rem] w-[1.2rem]"
+          />
+          <span className="sr-only">Toggle theme</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem
+          onSelect={() => changeTheme("light")}
+          className="cursor-pointer"
+        >
+          Light
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => changeTheme("dark")}
+          className="cursor-pointer"
+        >
+          Dark
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => changeTheme("system")}
+          className="cursor-pointer"
+        >
+          System
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 export default function Navbar() {
-  const { setTheme } = useTheme();
   const [isOpen, setIsOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("home");
 
@@ -114,67 +254,12 @@ export default function Navbar() {
               </Link>
             );
           })}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon"
-                className="text-[#44444E] hover:text-[#44444E] rounded-full bg-amber-300 dark:bg-amber-300 dark:hover:bg-amber-300 hover:bg-amber-300 cursor-pointer"
-              >
-                <Sun className="h-[1.2rem] w-[1.2rem] scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
-                <Moon className="absolute h-[1.2rem] w-[1.2rem] scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" />
-                <span className="sr-only">Toggle theme</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem
-                onClick={() => setTheme("light")}
-                className="cursor-pointer"
-              >
-                Light
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => setTheme("dark")}
-                className="cursor-pointer"
-              >
-                Dark
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                onClick={() => setTheme("system")}
-                className="cursor-pointer"
-              >
-                System
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <ThemeToggle />
         </div>
 
         {/* Mobile Hamburger */}
         <div className="lg:hidden flex items-center gap-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon"
-                className="text-[#44444E] dark:text-white bg-amber-300"
-              >
-                <Sun className="h-[1.2rem] w-[1.2rem] scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
-                <Moon className="absolute h-[1.2rem] w-[1.2rem] scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" />
-                <span className="sr-only">Toggle theme</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setTheme("light")}>
-                Light
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTheme("dark")}>
-                Dark
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setTheme("system")}>
-                System
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <ThemeToggle mobile />
           <motion.div
             layout
             transition={{ type: "spring", stiffness: 400, damping: 30 }}

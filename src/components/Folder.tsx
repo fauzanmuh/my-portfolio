@@ -337,6 +337,21 @@ const parseColor = (() => {
     const key = String(value);
     const cached = cache.get(key);
     if (cached) return cached;
+    const hex = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(key);
+    if (hex) {
+      const digits =
+        hex[1].length === 3
+          ? hex[1]
+              .split("")
+              .map((digit) => digit + digit)
+              .join("")
+          : hex[1];
+      const parsed: Rgb = [0, 2, 4].map((index) =>
+        parseInt(digits.slice(index, index + 2), 16),
+      );
+      cache.set(key, parsed);
+      return parsed;
+    }
     let rgb: Rgb = [61, 139, 255];
     if (typeof document !== "undefined") {
       context ??= document
@@ -350,7 +365,7 @@ const parseColor = (() => {
         rgb = Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3));
       }
     }
-    cache.set(key, rgb);
+    if (typeof document !== "undefined") cache.set(key, rgb);
     return rgb;
   };
 })();

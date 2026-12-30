@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ExternalLink, Github, X } from "lucide-react";
+import { useTheme } from "next-themes";
 import Folder, { type FolderItem } from "@/components/Folder";
 
 type Project = {
@@ -178,11 +179,18 @@ const projects: Project[] = [
 ];
 
 export default function Projects() {
+  const { resolvedTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const isDark = mounted && resolvedTheme === "dark";
   const projectFolders = Array.from(
     { length: Math.ceil(projects.length / 3) },
     (_, index) => projects.slice(index * 3, index * 3 + 3),
   );
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!selectedProject) return;
@@ -236,13 +244,21 @@ export default function Projects() {
                 <Folder
                   items={items}
                   label={`Projects ${String(folderIndex + 1).padStart(2, "0")}`}
-                  color={folderIndex % 2 === 0 ? "#DE802B" : "#B9681D"}
-                  paperColor="#FFF8ED"
+                  color={
+                    isDark
+                      ? folderIndex % 2 === 0
+                        ? "#E99A46"
+                        : "#D77C2B"
+                      : folderIndex % 2 === 0
+                        ? "#DE802B"
+                        : "#B9681D"
+                  }
+                  paperColor={isDark ? "#E7D8C4" : "#FFF8ED"}
                   layout="spread"
                   size={1.14}
                   draggable={false}
                   zoomOnClick={false}
-                  theme="light"
+                  theme={isDark ? "dark" : "light"}
                   onItemClick={(_, index) =>
                     setSelectedProject(folderProjects[index])
                   }
